@@ -1,0 +1,2679 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MOME Student Hub — Lo-Fi Prototype (v1.6)</title>
+<style>
+  :root {
+    --bg-desktop: #161616;
+    --bg-panel: #202020;
+    --bg-phone: #111111;
+    --bg-surface: #222222;
+    --bg-card: #2c2c2c;
+    --bg-card-hover: #363636;
+    --bg-pinned: #e4e4e4;
+    --text-pinned: #111111;
+    --border-color: #3d3d3d;
+    --border-light: #666666;
+    --text-primary: #f2f2f2;
+    --text-secondary: #a8a8a8;
+    --text-muted: #777777;
+    --accent-gray: #d4d4d4;
+    --accent-dark: #181818;
+    --radius-sm: 8px;
+    --radius-md: 14px;
+    --radius-lg: 20px;
+    --radius-pill: 999px;
+    --transition: all 0.22s cubic-bezier(0.25, 0.8, 0.25, 1);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    background-color: var(--bg-desktop);
+    color: var(--text-primary);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100dvh;
+    max-height: 100dvh;
+    overflow: hidden;
+    padding: 12px 16px;
+    gap: 10px;
+  }
+
+  /* Top Prototype Helper Bar */
+  .proto-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    background: var(--bg-panel);
+    padding: 6px 12px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border-color);
+    font-size: 12px;
+    color: var(--text-secondary);
+    flex-shrink: 0;
+  }
+
+  .proto-btn {
+    background: #2a2a2a;
+    border: 1px solid #4e4e4e;
+    color: #e0e0e0;
+    padding: 5px 12px;
+    border-radius: var(--radius-pill);
+    cursor: pointer;
+    font-size: 11.5px;
+    font-weight: 600;
+    transition: var(--transition);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .proto-btn:hover {
+    background: #3a3a3a;
+    color: #fff;
+  }
+
+  /* Main Centered Phone Stage */
+  .workspace {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+  }
+
+  /* Phone Chassis */
+  .phone-column {
+    height: 100%;
+    max-height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .phone-frame {
+    height: min(844px, 100%);
+    max-height: 100%;
+    aspect-ratio: 390 / 844;
+    width: auto;
+    max-width: min(390px, calc(100vw - 24px));
+    background-color: var(--bg-phone);
+    border-radius: clamp(32px, 5.5vh, 48px);
+    border: clamp(6px, 1.1vh, 10px) solid #2e2e2e;
+    box-shadow: 0 25px 60px rgba(0, 0, 0, 0.65), inset 0 0 0 2px #1a1a1a;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  @media (max-width: 480px) {
+    body {
+      padding: 8px;
+      gap: 8px;
+    }
+    .phone-frame {
+      width: 100%;
+      max-width: 100%;
+      height: 100%;
+      aspect-ratio: auto;
+      border-radius: 32px;
+      border-width: 6px;
+    }
+  }
+
+  /* Status Bar with Flat Signal & Battery SVG Icons */
+  .status-bar {
+    height: 44px;
+    padding: 12px 24px 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-primary);
+    z-index: 50;
+    background: var(--bg-phone);
+    flex-shrink: 0;
+  }
+
+  .status-icons {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .dynamic-island {
+    width: 110px;
+    height: 26px;
+    background: #000;
+    border-radius: 20px;
+    border: 1px solid #222;
+  }
+
+  /* Screens Container */
+  .screen-viewport {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .screen {
+    position: absolute;
+    inset: 0;
+    display: none;
+    flex-direction: column;
+    background: var(--bg-phone);
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding-bottom: 105px;
+    animation: fadeSlideIn 0.25s ease forwards;
+  }
+
+  .screen.active {
+    display: flex;
+  }
+
+  .screen.no-nav {
+    padding-bottom: 28px;
+  }
+
+  @keyframes fadeSlideIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .screen::-webkit-scrollbar { width: 5px; }
+  .screen::-webkit-scrollbar-track { background: transparent; }
+  .screen::-webkit-scrollbar-thumb { background: #3c3c3c; border-radius: 4px; }
+
+  /* Wireframe Logo Placeholder (No dotted border) */
+  .logo-placeholder {
+    width: 190px;
+    height: 82px;
+    border: none;
+    background: var(--bg-surface);
+    border-radius: var(--radius-md);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+    color: var(--text-secondary);
+  }
+
+  /* Onboarding Flow Screens */
+  .onb-container {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 24px 24px 28px;
+  }
+
+  .onb-center {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 18px;
+  }
+
+  .wire-box {
+    background: var(--bg-surface);
+    border: none;
+    border-radius: var(--radius-md);
+    padding: 16px;
+    width: 100%;
+  }
+
+  .btn-primary {
+    width: 100%;
+    padding: 14px 18px;
+    background: var(--accent-gray);
+    color: var(--accent-dark);
+    border: none;
+    border-radius: var(--radius-md);
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: var(--transition);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .btn-primary:hover {
+    background: #ffffff;
+    transform: translateY(-1px);
+  }
+
+  .btn-secondary {
+    width: 100%;
+    padding: 13px 18px;
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-md);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: var(--transition);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .btn-secondary:hover {
+    background: var(--bg-card-hover);
+  }
+
+  .btn-small {
+    width: auto;
+    align-self: flex-start;
+    padding: 7px 14px;
+    font-size: 11.5px;
+    border-radius: var(--radius-pill);
+  }
+
+  /* Open Semester Activation Layout (No Dotted Frame, Vertical Breathing Room) */
+  .semester-open-block {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 24px;
+    padding: 12px 6px;
+  }
+
+  .semester-eyebrow {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+  }
+
+  .semester-program-pill {
+    background: var(--bg-surface);
+    border: none;
+    border-radius: var(--radius-pill);
+    padding: 8px 16px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  /* Realistic Vertical ID Card & V-Shaped Lanyard (Expanded Screen Utilization) */
+  .lanyard-unit {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+  }
+
+  .lanyard-v-wrap {
+    width: 100%;
+    height: 112px;
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    margin-bottom: -6px;
+    z-index: 2;
+    pointer-events: none;
+  }
+
+  .vertical-id-card {
+    width: 262px;
+    height: min(416px, 46vh);
+    background: #e2e2e2;
+    color: #111111;
+    border-radius: 24px;
+    padding: 20px 22px 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    text-align: center;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65);
+    cursor: pointer;
+    transition: var(--transition);
+    border: 2px solid #ffffff;
+    position: relative;
+  }
+
+  .vertical-id-card.id-tab-card {
+    width: 256px;
+    height: min(386px, 42vh);
+  }
+
+  .vertical-id-card.nfc-active {
+    transform: scale(1.02);
+    box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.35), 0 18px 40px rgba(0, 0, 0, 0.75);
+  }
+
+  .id-punch-slot {
+    width: 48px;
+    height: 7px;
+    background: #1a1a1a;
+    border-radius: 999px;
+  }
+
+  .id-card-logo-box {
+    width: 152px;
+    height: 44px;
+    border: none;
+    background: #cfcfcf;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.9px;
+    color: #333;
+  }
+
+  .id-holder-details {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .nfc-badge {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 6px 12px;
+    border-radius: var(--radius-pill);
+    background: #111;
+    color: #fff;
+    letter-spacing: 0.5px;
+  }
+
+  /* Top App Bar */
+  .top-header {
+    padding: 12px 20px 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: sticky;
+    top: 0;
+    background: rgba(17, 17, 17, 0.92);
+    backdrop-filter: blur(8px);
+    z-index: 20;
+    flex-shrink: 0;
+  }
+
+  .top-header h1 {
+    font-size: 25px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+  }
+
+  .header-actions {
+    display: flex;
+    gap: 8px;
+  }
+
+  .icon-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    color: var(--text-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    position: relative;
+    transition: var(--transition);
+    flex-shrink: 0;
+  }
+
+  .icon-btn:hover { background: var(--bg-card-hover); }
+
+  .icon-btn .dot {
+    position: absolute;
+    top: 7px;
+    right: 8px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #e5e5e5;
+  }
+
+  /* Filter Pills + Calendar View Icon Row */
+  .filter-bar-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 20px 14px;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .filter-pills-group {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+  }
+  .filter-pills-group::-webkit-scrollbar { display: none; }
+
+  .pill {
+    padding: 6px 13px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border-color);
+    background: var(--bg-surface);
+    color: var(--text-secondary);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: var(--transition);
+  }
+
+  .pill.active {
+    background: var(--accent-gray);
+    color: var(--accent-dark);
+    border-color: var(--accent-gray);
+  }
+
+  .cal-toggle-inline {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    color: var(--text-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: var(--transition);
+  }
+
+  .cal-toggle-inline.active {
+    background: var(--accent-gray);
+    color: var(--accent-dark);
+    border-color: var(--accent-gray);
+  }
+
+  /* Pinned Onboarding Card with 3 Checklist Rows */
+  .pinned-wrapper { padding: 0 20px 18px; flex-shrink: 0; }
+
+  .pinned-card {
+    display: flex;
+    background: var(--bg-pinned);
+    color: var(--text-pinned);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    border: 1px solid #ffffff;
+  }
+
+  .pinned-spine {
+    background: #bdbdbd;
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    padding: 12px 6px;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+    text-align: center;
+    border-left: 1px solid #999;
+    text-transform: uppercase;
+  }
+
+  .pinned-body {
+    padding: 12px 14px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .pinned-task-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    background: rgba(0, 0, 0, 0.06);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: var(--transition);
+  }
+
+  .pinned-task-row:hover {
+    background: rgba(0, 0, 0, 0.12);
+  }
+
+  .pinned-task-row.done .pinned-task-name {
+    text-decoration: line-through;
+    opacity: 0.55;
+  }
+
+  .pinned-cb {
+    width: 16px;
+    height: 16px;
+    border-radius: 4px;
+    border: 1.5px solid #222;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    font-weight: 900;
+    flex-shrink: 0;
+    background: transparent;
+    color: transparent;
+  }
+
+  .pinned-task-row.done .pinned-cb {
+    background: #111;
+    color: #fff;
+  }
+
+  .pinned-due {
+    font-size: 10px;
+    font-weight: 800;
+    background: #cccccc;
+    color: #111;
+    padding: 2px 6px;
+    border-radius: 4px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .pinned-task-name {
+    font-size: 12px;
+    font-weight: 700;
+    color: #111;
+    line-height: 1.25;
+  }
+
+  /* Week Block Headers (Date range on top, Vertical Week Rectangle on LEFT side of task stack) */
+  .week-block {
+    margin-bottom: 18px;
+    padding: 0 20px;
+  }
+
+  .week-date-top {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    padding: 2px 2px 8px;
+    letter-spacing: 0.2px;
+  }
+
+  .week-row-layout {
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .week-tasks-stack {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .week-vertical-spine {
+    width: 28px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 4px;
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 1.1px;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+    flex-shrink: 0;
+    text-align: center;
+    user-select: none;
+  }
+
+  .week-vertical-spine.milestone-spine {
+    background: #2f2f2f;
+    border-color: var(--border-light);
+    color: var(--text-primary);
+  }
+
+  .feed-list {
+    padding: 0 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  /* Simplified Daily Task Card: ONLY Task Title + Checkbox */
+  .task-item-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    padding: 13px 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+    transition: var(--transition);
+  }
+
+  .task-item-card:hover { background: var(--bg-card-hover); border-color: var(--border-light); }
+  .task-item-card.completed { opacity: 0.5; }
+  .task-item-card.completed .item-title { text-decoration: line-through; }
+
+  .item-title { font-size: 13.5px; font-weight: 600; color: var(--text-primary); }
+  .item-sub { font-size: 11px; color: var(--text-secondary); }
+  .item-tag { font-size: 10px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-secondary); font-weight: 700; }
+  .item-info { display: flex; flex-direction: column; gap: 3px; }
+
+  .check-circle {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 1.5px solid var(--border-light);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    color: transparent;
+    flex-shrink: 0;
+    transition: var(--transition);
+  }
+
+  .task-item-card.completed .check-circle {
+    background: var(--accent-gray);
+    border-color: var(--accent-gray);
+    color: var(--accent-dark);
+  }
+
+  /* Calendar Grid View */
+  .calendar-grid-box {
+    margin: 0 20px 16px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding: 14px;
+    flex-shrink: 0;
+  }
+
+  .cal-month-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; font-size: 13px; font-weight: 700; }
+  .cal-days-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; text-align: center; font-size: 11px; }
+  .cal-day-header { color: var(--text-muted); font-weight: 600; padding-bottom: 4px; }
+  .cal-cell {
+    aspect-ratio: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    background: var(--bg-card);
+    color: var(--text-secondary);
+    cursor: pointer;
+    position: relative;
+  }
+  .cal-cell.active-day { background: var(--accent-gray); color: var(--accent-dark); font-weight: 800; }
+  .cal-cell.has-dot::after { content: ""; width: 4px; height: 4px; border-radius: 50%; background: currentColor; position: absolute; bottom: 4px; }
+
+  /* Book & Browse Screen (Flat icons without dashed borders) */
+  .service-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 8px 20px 20px; }
+  .service-tile {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    padding: 14px 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 8px;
+    cursor: pointer;
+    transition: var(--transition);
+    min-height: 82px;
+  }
+  .service-tile:hover { background: var(--bg-card-hover); border-color: var(--border-light); transform: translateY(-2px); }
+  .tile-icon-flat {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-primary);
+  }
+  .tile-label { font-size: 11px; font-weight: 600; color: var(--text-primary); line-height: 1.2; }
+
+  .event-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .add-cal-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-light);
+    color: var(--text-primary);
+    font-size: 18px;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: var(--transition);
+  }
+  .add-cal-btn.added { background: var(--accent-gray); color: var(--accent-dark); border-color: var(--accent-gray); font-size: 13px; }
+
+  /* Help Desk Screen */
+  .help-hero-section {
+    padding: 8px 20px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .chat-banner {
+    background: var(--bg-card);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-md);
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    cursor: pointer;
+    transition: var(--transition);
+  }
+  .chat-banner:hover { background: var(--bg-card-hover); }
+
+  .section-label {
+    padding: 4px 20px 10px;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text-primary);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .dir-row {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    padding: 12px 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+  .dir-actions { display: flex; gap: 6px; }
+  .mini-chip {
+    padding: 5px 10px;
+    border-radius: 6px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-light);
+    color: var(--text-primary);
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .mini-chip:hover { background: var(--accent-gray); color: var(--accent-dark); }
+
+  /* Settings List */
+  .settings-list { padding: 0 20px; display: flex; flex-direction: column; gap: 8px; }
+  .setting-row {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    padding: 14px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .setting-row:hover { background: var(--bg-card-hover); }
+
+  /* Bottom Navigation Bar (Text-only pills + Centered + FAB) */
+  .bottom-nav-wrapper {
+    position: absolute;
+    bottom: 20px;
+    left: 20px;
+    right: 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    z-index: 40;
+  }
+  .bottom-nav-wrapper.hidden { display: none; }
+
+  .nav-pill {
+    flex: 1;
+    height: 52px;
+    background: rgba(34, 34, 34, 0.94);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-pill);
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    padding: 0 6px;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border: none;
+    color: var(--text-secondary);
+    cursor: pointer;
+    padding: 9px 11px;
+    border-radius: var(--radius-pill);
+    transition: var(--transition);
+    font-size: 11.5px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .nav-item.active { background: var(--accent-gray); color: var(--accent-dark); }
+
+  .fab-add {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: var(--accent-gray);
+    color: var(--accent-dark);
+    border: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+    flex-shrink: 0;
+    transition: var(--transition);
+    padding: 0;
+  }
+  .fab-add:hover { background: #ffffff; transform: scale(1.05); }
+
+  /* Modal / Bottom Sheet inside Phone */
+  .modal-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.72);
+    backdrop-filter: blur(3px);
+    display: none;
+    flex-direction: column;
+    justify-content: flex-end;
+    z-index: 60;
+    animation: fadeIn 0.2s ease;
+  }
+  .modal-backdrop.open { display: flex; }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+  .bottom-sheet {
+    background: #e8e8e8;
+    color: #111111;
+    border-top-left-radius: 24px;
+    border-top-right-radius: 24px;
+    padding: 18px 22px 26px;
+    max-height: 90%;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    animation: slideUp 0.25s cubic-bezier(0.2, 0.9, 0.3, 1);
+  }
+  .bottom-sheet.dark-sheet { background: #1e1e1e; color: #f2f2f2; border-top: 1px solid #444; }
+  .bottom-sheet.tall-task-sheet {
+    padding: 0;
+    max-height: 92%;
+    overflow: hidden;
+  }
+  @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+
+  .sheet-handle { width: 40px; height: 4px; background: #999; border-radius: 4px; align-self: center; margin-bottom: 4px; }
+  .task-detail-header { display: flex; justify-content: space-between; align-items: flex-start; }
+  .task-detail-date { font-size: 13px; font-weight: 800; letter-spacing: 0.5px; text-transform: uppercase; color: #444; }
+  .task-detail-title { font-size: 22px; font-weight: 900; line-height: 1.2; margin-top: 2px; }
+
+  .location-cta-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #d2d2d2;
+    padding: 8px 10px 8px 14px;
+    border-radius: var(--radius-pill);
+    gap: 8px;
+  }
+  .location-text { font-size: 12px; font-weight: 700; color: #222; }
+  .cta-pill-btn { background: #111111; color: #ffffff; border: none; padding: 7px 14px; border-radius: var(--radius-pill); font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+  .cta-pill-btn:hover { background: #333; }
+
+  .prereq-box { background: #dcdcdc; border-left: 3px solid #111; padding: 10px 12px; border-radius: 6px; font-size: 12px; color: #222; }
+  .detail-desc { font-size: 13.5px; line-height: 1.5; color: #222; }
+
+  /* Sketch-Accurate Add Event Modal + Tall iPhone iOS-Proportioned Keyboard */
+  .sketch-task-form {
+    padding: 16px 22px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+    position: relative;
+  }
+
+  .sketch-due-input {
+    width: 148px;
+    background: #d6d6d6;
+    border: none;
+    border-radius: 8px;
+    padding: 7px 11px;
+    font-size: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: #111;
+    cursor: pointer;
+  }
+  .sketch-due-input:focus { outline: none; background: #c8c8c8; }
+
+  .sketch-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .sketch-title-input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    border-bottom: 1.5px solid #999;
+    padding: 6px 2px;
+    font-size: 19px;
+    font-weight: 800;
+    color: #111;
+  }
+  .sketch-title-input:focus { outline: none; border-bottom-color: #111; }
+
+  .sketch-check-circle {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: 2px solid #222;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    font-size: 12px;
+    font-weight: 900;
+    color: transparent;
+  }
+  .sketch-check-circle.checked {
+    background: #111;
+    color: #fff;
+  }
+
+  .sketch-divider {
+    height: 1px;
+    background: #bcbcbc;
+    width: 100%;
+    margin: 2px 0;
+  }
+
+  .sketch-loc-pill {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #d2d2d2;
+    padding: 6px 8px 6px 14px;
+    border-radius: var(--radius-pill);
+    gap: 8px;
+  }
+
+  .sketch-loc-input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #111;
+  }
+  .sketch-loc-input:focus { outline: none; }
+
+  .sketch-notes-area {
+    width: 100%;
+    min-height: 76px;
+    background: #dcdcdc;
+    border: none;
+    border-radius: 12px;
+    padding: 10px 12px;
+    font-size: 13px;
+    color: #111;
+    resize: none;
+  }
+  .sketch-notes-area:focus { outline: none; background: #d4d4d4; }
+
+  .sketch-submit-row {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 2px;
+  }
+
+  .round-confirm-btn {
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    background: #111111;
+    color: #ffffff;
+    border: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+    transition: var(--transition);
+  }
+  .round-confirm-btn:hover { transform: scale(1.06); background: #2c2c2c; }
+
+  /* Simulated iPhone iOS-Proportioned Grayscale Keyboard (Taller ~285px with Predictive Strip + Bottom Mic/Emoji Bar) */
+  .sim-keyboard {
+    background: #252525;
+    padding: 0 6px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    border-top: 1px solid #3c3c3c;
+  }
+  .kb-predictive-bar {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    background: #1e1e1e;
+    border-bottom: 1px solid #333;
+    padding: 8px 4px;
+    text-align: center;
+    font-size: 12.5px;
+    color: #bdbdbd;
+  }
+  .kb-predictive-bar span:not(:last-child) {
+    border-right: 1px solid #333;
+  }
+  .kb-row {
+    display: flex;
+    justify-content: center;
+    gap: 5px;
+    padding: 0 2px;
+  }
+  .kb-key {
+    background: #484848;
+    color: #f2f2f2;
+    border-radius: 6px;
+    height: 42px;
+    min-width: 31px;
+    padding: 0 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    font-weight: 500;
+    box-shadow: 0 1.5px 0 #111;
+    user-select: none;
+    cursor: pointer;
+  }
+  .kb-key:active { background: #666; }
+  .kb-key.wide { min-width: 44px; background: #363636; font-size: 12px; font-weight: 600; }
+  .kb-key.space { flex: 1; max-width: 175px; font-size: 12px; }
+  .kb-bottom-utility {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 2px 18px 0;
+    color: #9e9e9e;
+  }
+
+  .wire-input {
+    width: 100%;
+    padding: 11px 12px;
+    border-radius: var(--radius-sm);
+    border: 1px solid #555;
+    background: #2a2a2a;
+    color: #fff;
+    font-size: 13px;
+  }
+
+  .chat-messages { display: flex; flex-direction: column; gap: 10px; min-height: 180px; max-height: 280px; overflow-y: auto; padding: 8px 0; }
+  .msg-bubble { padding: 10px 14px; border-radius: 14px; font-size: 12.5px; line-height: 1.4; max-width: 82%; }
+  .msg-bot { background: #2f2f2f; color: #f2f2f2; align-self: flex-start; border-bottom-left-radius: 4px; }
+  .msg-user { background: #e2e2e2; color: #111; align-self: flex-end; border-bottom-right-radius: 4px; font-weight: 500; }
+
+  .toast {
+    position: absolute;
+    top: 56px;
+    left: 20px;
+    right: 20px;
+    background: #f2f2f2;
+    color: #111;
+    padding: 10px 14px;
+    border-radius: var(--radius-sm);
+    font-size: 12px;
+    font-weight: 700;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.6);
+    z-index: 100;
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .toast.show { display: flex; animation: fadeSlideIn 0.2s ease; }
+
+  .home-indicator {
+    width: 134px;
+    height: 5px;
+    background: #666;
+    border-radius: 10px;
+    position: absolute;
+    bottom: 7px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 50;
+  }
+</style>
+</head>
+<body>
+
+  <!-- Desktop Frame Helper Bar -->
+  <div class="proto-toolbar">
+    <button class="proto-btn" onclick="resetOnboarding()">Replay Onboarding</button>
+    <button class="proto-btn" onclick="skipToHome()">Skip to Home</button>
+  </div>
+
+  <!-- Main Centered Phone Stage -->
+  <div class="workspace">
+
+    <!-- Mobile Phone Chassis -->
+    <div class="phone-column">
+      <div id="phone-frame" class="phone-frame">
+        <!-- Status Bar with Flat Signal & Battery Icons -->
+        <div class="status-bar">
+          <span>9:41</span>
+          <div class="dynamic-island"></div>
+          <div class="status-icons" aria-label="Signal and Battery">
+            <!-- Flat Signal Bars SVG -->
+            <svg width="16" height="12" viewBox="0 0 16 12" fill="currentColor">
+              <rect x="1" y="8" width="2.5" height="4" rx="0.5"/>
+              <rect x="5" y="6" width="2.5" height="6" rx="0.5"/>
+              <rect x="9" y="3.5" width="2.5" height="8.5" rx="0.5"/>
+              <rect x="13" y="1" width="2.5" height="11" rx="0.5"/>
+            </svg>
+            <!-- Flat Battery SVG -->
+            <svg width="22" height="12" viewBox="0 0 22 12" fill="none">
+              <rect x="0.75" y="1.25" width="18" height="9.5" rx="2" stroke="currentColor" stroke-width="1.3"/>
+              <rect x="2.5" y="3" width="14.5" height="6" rx="1" fill="currentColor"/>
+              <rect x="19.5" y="4" width="1.8" height="4" rx="0.8" fill="currentColor"/>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Notification Toast -->
+        <div id="toast" class="toast">
+          <span id="toast-msg">Action completed</span>
+          <span style="font-size:10px; opacity:0.6;">OK</span>
+        </div>
+
+        <!-- Viewport -->
+        <div class="screen-viewport">
+
+          <!-- ==================== ONBOARDING 1: SPLASH ==================== -->
+          <div id="screen-onb-1" class="screen no-nav active" data-screen-name="Onboarding 1 — Splash & Login Entry">
+            <div class="onb-container">
+              <div></div>
+              <div class="onb-center">
+                <div class="logo-placeholder">[ UNIVERSITY LOGO ]</div>
+              </div>
+              <button class="btn-primary" onclick="goScreen('screen-onb-2')">Log in</button>
+            </div>
+          </div>
+
+          <!-- ==================== ONBOARDING 2: LOGIN ==================== -->
+          <div id="screen-onb-2" class="screen no-nav" data-screen-name="Onboarding 2 — University Login">
+            <div class="onb-container">
+              <div></div>
+              <div class="onb-center">
+                <div class="wire-box" style="text-align:left; display:flex; flex-direction:column; gap:12px;">
+                  <div style="font-size:16px; font-weight:700;">Sign in with University Email</div>
+                  <div style="background:#181818; padding:10px; border-radius:6px; font-size:12px; border:1px solid #444;">
+                    student.name@mome.hu
+                  </div>
+                  <div style="background:#181818; padding:10px; border-radius:6px; font-size:12px; border:1px solid #444; color:var(--text-muted);">
+                    ••••••••••••
+                  </div>
+                </div>
+              </div>
+              <button class="btn-primary" onclick="goScreen('screen-onb-3')">Log In</button>
+            </div>
+          </div>
+
+          <!-- ==================== ONBOARDING 3: ACTIVATE SEMESTER ==================== -->
+          <div id="screen-onb-3" class="screen no-nav" data-screen-name="Onboarding 3 — Activate Semester">
+            <div class="onb-container">
+              <div></div>
+              <div class="onb-center">
+                <div class="semester-open-block">
+                  <div class="semester-eyebrow">2026 / 2027 • FALL SEMESTER</div>
+                  <div style="font-size:22px; font-weight:800; letter-spacing:-0.3px;">Activate semester?</div>
+                  <p style="font-size:13px; color:var(--text-secondary); line-height:1.55; max-width:290px;">
+                    Confirm whether you are enrolling for active studies this term or taking a passive semester. Choosing active syncs your course timetable, Neptun deadlines, and campus access.
+                  </p>
+                  <div class="semester-program-pill">
+                    BA Interaction Design • Year 1
+                  </div>
+                </div>
+              </div>
+              <div style="display:flex; flex-direction:column; gap:10px;">
+                <button class="btn-primary" onclick="selectSemesterStatus('Active')">Active semester</button>
+                <button class="btn-secondary" onclick="selectSemesterStatus('Passive')">Passive semester</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- ==================== ONBOARDING 4: ACTIVATE UNIVERSITY ID ==================== -->
+          <div id="screen-onb-4" class="screen no-nav" data-screen-name="Onboarding 4 — Activate University ID">
+            <div class="onb-container" style="padding-top:0; padding-bottom:24px;">
+              <div class="onb-center" style="justify-content:space-between; padding-bottom:16px;">
+                <div class="lanyard-unit">
+                  <div class="lanyard-v-wrap">
+                    <svg width="260" height="112" viewBox="0 0 260 112" fill="none">
+                      <polygon points="32,0 56,0 125,86 111,86" fill="#363636" stroke="#525252" stroke-width="1"/>
+                      <polygon points="228,0 204,0 135,86 149,86" fill="#2c2c2c" stroke="#525252" stroke-width="1"/>
+                      <rect x="115" y="83" width="30" height="12" rx="3" fill="#5e5e5e" stroke="#888" stroke-width="1"/>
+                      <path d="M130 95 V108" stroke="#999" stroke-width="2.5" stroke-linecap="round"/>
+                      <circle cx="130" cy="103" r="5" stroke="#999" stroke-width="2" fill="#111"/>
+                    </svg>
+                  </div>
+                  <div class="vertical-id-card" style="height:min(434px, 48vh);">
+                    <div class="id-punch-slot"></div>
+                    <div class="id-card-logo-box">[ UNIVERSITY LOGO ]</div>
+                    <div class="id-holder-details">
+                      <div style="font-size:19px; font-weight:800;">Alex Kovács</div>
+                      <div style="font-size:12px; color:#333; font-weight:600;">BA Interaction Design</div>
+                      <div style="font-size:11px; color:#555; margin-top:4px;">Neptun ID: M0M326</div>
+                    </div>
+                    <div style="font-size:10.5px; font-weight:700; letter-spacing:0.9px; color:#555; text-transform:uppercase;">
+                      Student Identity Card
+                    </div>
+                  </div>
+                </div>
+                <p style="font-size:12.5px; color:var(--text-secondary); max-width:270px; line-height:1.5;">
+                  Once active, you can access the campus and the home space of your program.
+                </p>
+              </div>
+              <button class="btn-primary" onclick="goScreen('screen-onb-5')">Activate University ID</button>
+            </div>
+          </div>
+
+          <!-- ==================== ONBOARDING 5: ADD TO DIGITAL WALLET ==================== -->
+          <div id="screen-onb-5" class="screen no-nav" data-screen-name="Onboarding 5 — Add ID to Digital Wallet">
+            <div class="onb-container" style="padding-top:0; padding-bottom:24px;">
+              <div class="onb-center" style="justify-content:flex-start;">
+                <div class="lanyard-unit">
+                  <div class="lanyard-v-wrap">
+                    <svg width="260" height="112" viewBox="0 0 260 112" fill="none">
+                      <polygon points="32,0 56,0 125,86 111,86" fill="#363636" stroke="#525252" stroke-width="1"/>
+                      <polygon points="228,0 204,0 135,86 149,86" fill="#2c2c2c" stroke="#525252" stroke-width="1"/>
+                      <rect x="115" y="83" width="30" height="12" rx="3" fill="#5e5e5e" stroke="#888" stroke-width="1"/>
+                      <path d="M130 95 V108" stroke="#999" stroke-width="2.5" stroke-linecap="round"/>
+                      <circle cx="130" cy="103" r="5" stroke="#999" stroke-width="2" fill="#111"/>
+                    </svg>
+                  </div>
+                  <div class="vertical-id-card" style="height:434px;">
+                    <div class="id-punch-slot"></div>
+                    <div class="id-card-logo-box">[ UNIVERSITY LOGO ]</div>
+                    <div class="id-holder-details">
+                      <div style="font-size:19px; font-weight:800;">Alex Kovács</div>
+                      <div style="font-size:12px; color:#333; font-weight:600;">BA Interaction Design</div>
+                      <div style="font-size:11px; color:#555; margin-top:4px;">Neptun ID: M0M326</div>
+                    </div>
+                    <div style="font-size:11.5px; font-weight:800; color:#111; background:#cfcfcf; padding:8px 16px; border-radius:999px;">
+                      Activation successful
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div style="display:flex; flex-direction:column; gap:10px;">
+                <button class="btn-primary" onclick="completeOnboarding(true)">Add ID to Digital Wallet</button>
+                <button class="btn-secondary" onclick="completeOnboarding(false)">Skip for now</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- ==================== MAIN TAB 1: HOME (TASKS & CALENDAR) ==================== -->
+          <div id="screen-home" class="screen" data-screen-name="Tab 1: Home (Tasks & Schedule)">
+            <div class="top-header">
+              <h1 id="home-title">Tasks & Schedule</h1>
+              <div class="header-actions">
+                <!-- Flat Utensils SVG Icon -->
+                <button class="icon-btn" title="Canteen Menu" onclick="openCanteenModal()">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>
+                  </svg>
+                </button>
+                <!-- Flat Bell SVG Icon -->
+                <button class="icon-btn" title="Notifications" onclick="openNotificationsModal()">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+                  </svg>
+                  <span class="dot"></span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Filter Pills + Calendar View Toggle Icon Inline -->
+            <div class="filter-bar-row">
+              <div class="filter-pills-group">
+                <button class="pill active" onclick="filterHome('all', this)">All</button>
+                <button class="pill" onclick="filterHome('task', this)">Tasks</button>
+                <button class="pill" onclick="filterHome('class', this)">Classes</button>
+                <button class="pill" onclick="filterHome('event', this)">Events</button>
+              </div>
+              <button class="cal-toggle-inline" id="view-toggle-btn" title="Switch Calendar / List View" onclick="toggleHomeView()">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+                </svg>
+              </button>
+            </div>
+
+            <!-- Pinned Onboarding Highlight Card (3 Tasks: Checkbox + Due Date + Name) -->
+            <div class="pinned-wrapper" id="pinned-onboarding-card">
+              <div class="pinned-card">
+                <div class="pinned-spine">ONBOARDING</div>
+                <div class="pinned-body" id="pinned-tasks-list">
+                  <!-- Rendered dynamically -->
+                </div>
+              </div>
+            </div>
+
+            <!-- Toggleable Calendar Grid -->
+            <div id="calendar-grid-section" class="calendar-grid-box" style="display:none;">
+              <div class="cal-month-row">
+                <span>September 2026</span>
+                <span style="font-size:11px; color:var(--text-secondary);">Shared Schedule</span>
+              </div>
+              <div class="cal-days-grid">
+                <div class="cal-day-header">M</div>
+                <div class="cal-day-header">T</div>
+                <div class="cal-day-header">W</div>
+                <div class="cal-day-header">T</div>
+                <div class="cal-day-header">F</div>
+                <div class="cal-day-header">S</div>
+                <div class="cal-day-header">S</div>
+                <div class="cal-cell">31</div>
+                <div class="cal-cell active-day has-dot">1</div>
+                <div class="cal-cell has-dot">2</div>
+                <div class="cal-cell has-dot">3</div>
+                <div class="cal-cell">4</div>
+                <div class="cal-cell">5</div>
+                <div class="cal-cell">6</div>
+                <div class="cal-cell has-dot">7</div>
+                <div class="cal-cell has-dot">8</div>
+                <div class="cal-cell">9</div>
+                <div class="cal-cell has-dot">10</div>
+                <div class="cal-cell">11</div>
+                <div class="cal-cell">12</div>
+                <div class="cal-cell">13</div>
+              </div>
+            </div>
+
+            <!-- 18-Week Scrollable Feed -->
+            <div id="weeks-container">
+              <!-- Populated dynamically by JS -->
+            </div>
+          </div>
+
+          <!-- ==================== MAIN TAB 2: BOOK & BROWSE ==================== -->
+          <div id="screen-book" class="screen" data-screen-name="Tab 2: Add event (Book & Browse)">
+            <div class="top-header">
+              <h1>Add event</h1>
+            </div>
+
+            <div class="section-label">
+              <span>Book Campus Services</span>
+            </div>
+
+            <!-- 6-Tile Grid with Clean Flat SVG Icons (No Dashed Borders) -->
+            <div class="service-grid">
+              <div class="service-tile" onclick="openBookingModal('Sports Activities')">
+                <div class="tile-icon-flat">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>
+                  </svg>
+                </div>
+                <div class="tile-label">Sports Activities</div>
+              </div>
+              <div class="service-tile" onclick="openBookingModal('Workshop Slots')">
+                <div class="tile-icon-flat">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+                  </svg>
+                </div>
+                <div class="tile-label">Workshop Slots</div>
+              </div>
+              <div class="service-tile" onclick="openBookingModal('Tech Park Equipment')">
+                <div class="tile-icon-flat">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/>
+                  </svg>
+                </div>
+                <div class="tile-label">Tech Park Equipment</div>
+              </div>
+              <div class="service-tile" onclick="openBookingModal('Print Shop Services')">
+                <div class="tile-icon-flat">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>
+                  </svg>
+                </div>
+                <div class="tile-label">Print Shop</div>
+              </div>
+              <div class="service-tile" onclick="openBookingModal('Student Counseling')">
+                <div class="tile-icon-flat">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                  </svg>
+                </div>
+                <div class="tile-label">Counseling</div>
+              </div>
+              <div class="service-tile" onclick="openBookingModal('Study Room')">
+                <div class="tile-icon-flat">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/>
+                  </svg>
+                </div>
+                <div class="tile-label">Study Rooms</div>
+              </div>
+            </div>
+
+            <div class="section-label">
+              <span>Events & Open Calls</span>
+            </div>
+
+            <div class="filter-bar-row">
+              <div class="filter-pills-group">
+                <button class="pill active" onclick="filterEvents('all', this)">All</button>
+                <button class="pill" onclick="filterEvents('Exhibitions', this)">Exhibitions</button>
+                <button class="pill" onclick="filterEvents('Workshops', this)">Workshops</button>
+                <button class="pill" onclick="filterEvents('Calls', this)">Grants & Calls</button>
+              </div>
+            </div>
+
+            <div class="feed-list" id="events-browse-list"></div>
+          </div>
+
+          <!-- ==================== MAIN TAB 3: HELP DESK ==================== -->
+          <div id="screen-help" class="screen" data-screen-name="Tab 3: Help Desk & Directory">
+            <div class="top-header">
+              <h1>Help Desk</h1>
+            </div>
+
+            <div class="help-hero-section">
+              <div class="chat-banner" onclick="openHelpChatModal('Unified Help Chat')">
+                <span style="font-size:11px; font-weight:700; text-transform:uppercase; color:var(--text-secondary);">Not sure who to ask?</span>
+                <div style="font-size:16px; font-weight:800;">Start a Unified Help Chat</div>
+              </div>
+              <button class="btn-secondary btn-small" onclick="openPreviousChatsModal()">Previous chats</button>
+            </div>
+
+            <div class="section-label">
+              <span>Department Directory</span>
+            </div>
+
+            <div class="feed-list">
+              <div class="dir-row">
+                <div>
+                  <div class="item-title">Student Services (Tanulmányi Iroda)</div>
+                  <div class="item-sub">Enrollment, Neptun, student status</div>
+                </div>
+                <div class="dir-actions">
+                  <button class="mini-chip" onclick="openFaqModal('Student Services')">FAQ</button>
+                  <button class="mini-chip" onclick="openHelpChatModal('Student Services')">Contact</button>
+                </div>
+              </div>
+
+              <div class="dir-row">
+                <div>
+                  <div class="item-title">IT & Digital Systems</div>
+                  <div class="item-sub">EduID, Microsoft SSO, Wi-Fi, VPN</div>
+                </div>
+                <div class="dir-actions">
+                  <button class="mini-chip" onclick="openFaqModal('IT Support')">FAQ</button>
+                  <button class="mini-chip" onclick="openHelpChatModal('IT Support')">Contact</button>
+                </div>
+              </div>
+
+              <div class="dir-row">
+                <div>
+                  <div class="item-title">Academic Administration</div>
+                  <div class="item-sub">Credit transfer, course registration</div>
+                </div>
+                <div class="dir-actions">
+                  <button class="mini-chip" onclick="openFaqModal('Academic Administration')">FAQ</button>
+                  <button class="mini-chip" onclick="openHelpChatModal('Academic Administration')">Contact</button>
+                </div>
+              </div>
+
+              <div class="dir-row">
+                <div>
+                  <div class="item-title">International Students Office</div>
+                  <div class="item-sub">Residence permits, Erasmus, Stipendium</div>
+                </div>
+                <div class="dir-actions">
+                  <button class="mini-chip" onclick="openFaqModal('International Office')">FAQ</button>
+                  <button class="mini-chip" onclick="openHelpChatModal('International Office')">Contact</button>
+                </div>
+              </div>
+
+              <div class="dir-row">
+                <div>
+                  <div class="item-title">Grants & Scholarships</div>
+                  <div class="item-sub">Social grants, merit stipends, mobility</div>
+                </div>
+                <div class="dir-actions">
+                  <button class="mini-chip" onclick="openFaqModal('Grants & Scholarships')">FAQ</button>
+                  <button class="mini-chip" onclick="openHelpChatModal('Grants & Scholarships')">Contact</button>
+                </div>
+              </div>
+
+              <div class="dir-row">
+                <div>
+                  <div class="item-title">Campus & Dormitory Housing</div>
+                  <div class="item-sub">Access cards, studio keys, dorms</div>
+                </div>
+                <div class="dir-actions">
+                  <button class="mini-chip" onclick="openFaqModal('Campus & Housing')">FAQ</button>
+                  <button class="mini-chip" onclick="openHelpChatModal('Campus & Housing')">Contact</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ==================== MAIN TAB 4: UNIVERSITY ID & PROFILE ==================== -->
+          <div id="screen-id" class="screen" data-screen-name="Tab 4: University ID & Profile">
+            <div class="top-header">
+              <h1>University ID</h1>
+            </div>
+
+            <div style="display:flex; flex-direction:column; align-items:center; padding:0 20px 22px;">
+              <div class="lanyard-unit">
+                <div class="lanyard-v-wrap" style="height:62px;">
+                  <svg width="240" height="62" viewBox="0 0 240 62" fill="none">
+                    <polygon points="44,0 64,0 116,42 104,42" fill="#363636" stroke="#525252" stroke-width="1"/>
+                    <polygon points="196,0 176,0 124,42 136,42" fill="#2c2c2c" stroke="#525252" stroke-width="1"/>
+                    <rect x="106" y="39" width="28" height="10" rx="2.5" fill="#5e5e5e" stroke="#888" stroke-width="1"/>
+                    <path d="M120 49 V59" stroke="#999" stroke-width="2.5" stroke-linecap="round"/>
+                    <circle cx="120" cy="55" r="4.5" stroke="#999" stroke-width="2" fill="#111"/>
+                  </svg>
+                </div>
+                <div id="digital-id-card" class="vertical-id-card id-tab-card" onclick="triggerNfcScan()">
+                  <div class="id-punch-slot"></div>
+                  <div class="id-card-logo-box">[ UNIVERSITY LOGO ]</div>
+                  <div class="id-holder-details">
+                    <div style="font-size:17px; font-weight:800;">Alex Kovács</div>
+                    <div style="font-size:11.5px; color:#333; font-weight:600;">BA Interaction Design • Active</div>
+                    <div style="font-size:10.5px; color:#555; margin-top:4px;">Neptun: M0M326 • Valid: 2026/27/1</div>
+                  </div>
+                  <div id="nfc-status-pill" class="nfc-badge">TAP CARD TO ACTIVATE NFC</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="section-label">
+              <span>Settings</span>
+            </div>
+
+            <div class="settings-list">
+              <div class="setting-row" onclick="openSettingSheet('Notifications')">
+                <span>Notifications</span>
+              </div>
+              <div class="setting-row" onclick="openSettingSheet('Language')">
+                <span>Language</span>
+              </div>
+              <div class="setting-row" onclick="openAccountSheet()">
+                <span>Account</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- ==================== BOTTOM NAVIGATION BAR (TEXT-ONLY PILLS + CENTERED + FAB) ==================== -->
+        <div id="bottom-nav" class="bottom-nav-wrapper hidden">
+          <div class="nav-pill">
+            <button class="nav-item active" data-target="screen-home" onclick="switchTab('screen-home', this)">
+              <span>Home</span>
+            </button>
+            <button class="nav-item" data-target="screen-book" onclick="switchTab('screen-book', this)">
+              <span>Add event</span>
+            </button>
+            <button class="nav-item" data-target="screen-help" onclick="switchTab('screen-help', this)">
+              <span>Help</span>
+            </button>
+            <button class="nav-item" data-target="screen-id" onclick="switchTab('screen-id', this)">
+              <span>ID</span>
+            </button>
+          </div>
+          <button class="fab-add" title="Add event" onclick="openAddTaskModal()">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+              <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+          </button>
+        </div>
+
+        <!-- ==================== MODAL / BOTTOM SHEET SYSTEM ==================== -->
+        <div id="modal-backdrop" class="modal-backdrop" onclick="closeModalOnBackdrop(event)">
+          <div id="modal-sheet" class="bottom-sheet"></div>
+        </div>
+
+        <div class="home-indicator"></div>
+      </div>
+    </div>
+
+  </div>
+
+<script>
+  // ==================== PROTOTYPE DATA ====================
+  // 3 Pinned Onboarding Tasks (Checkbox + Due Date + Task Name)
+  let pinnedOnboardingTasks = [
+    {
+      id: 'onb-1',
+      due: 'AUG 28',
+      title: 'Register Fall Courses in Neptun',
+      location: 'Online — Neptun System',
+      ctaLabel: 'Open Neptun Guide',
+      ctaAction: 'neptun-guide',
+      prereq: 'University Email & SSO active.',
+      desc: 'Course registration opens at 10:00 AM. Follow the step-by-step guide to enroll in your mandatory BA Interaction Design courses.',
+      completed: false
+    },
+    {
+      id: 'onb-2',
+      due: 'AUG 31',
+      title: 'Complete Campus Safety Quiz',
+      location: 'Online — Moodle Portal',
+      ctaLabel: 'Open Moodle',
+      ctaAction: 'external-link',
+      prereq: 'Watch the 15-minute Workshop Safety briefing.',
+      desc: 'Mandatory safety quiz required before booking Tech Park equipment or entering university studios.',
+      completed: false
+    },
+    {
+      id: 'onb-3',
+      due: 'SEP 01',
+      title: 'Attend Department Group Meeting',
+      location: 'MOME Auditorium (Building A)',
+      ctaLabel: 'University Map',
+      ctaAction: 'uni-map',
+      prereq: 'Activated Digital University ID.',
+      desc: 'Orientation meeting with your Head of Department and peer mentors to receive studio assignments.',
+      completed: false
+    }
+  ];
+
+  // 18-Week Academic Semester Definition
+  const academicWeeks = [
+    { num: 1, fullLabel: 'Week 1', shortLabel: '1', milestone: false, dates: 'Sep 1 – Sep 6' },
+    { num: 2, fullLabel: 'Week 2', shortLabel: '2', milestone: false, dates: 'Sep 7 – Sep 13' },
+    { num: 3, fullLabel: 'Week 3', shortLabel: '3', milestone: false, dates: 'Sep 14 – Sep 20' },
+    { num: 4, fullLabel: 'Week 4', shortLabel: '4', milestone: false, dates: 'Sep 21 – Sep 27' },
+    { num: 5, fullLabel: 'Week 5', shortLabel: '5', milestone: false, dates: 'Sep 28 – Oct 4' },
+    { num: 6, fullLabel: 'Week 6', shortLabel: '6', milestone: false, dates: 'Oct 5 – Oct 11' },
+    { num: 7, fullLabel: 'Week 7', shortLabel: '7', milestone: false, dates: 'Oct 12 – Oct 18' },
+    { num: 8, fullLabel: 'Course week', shortLabel: 'Course week', milestone: true, dates: 'Oct 19 – Oct 25' },
+    { num: 9, fullLabel: 'Week 9', shortLabel: '9', milestone: false, dates: 'Oct 26 – Nov 1' },
+    { num: 10, fullLabel: 'Week 10', shortLabel: '10', milestone: false, dates: 'Nov 2 – Nov 8' },
+    { num: 11, fullLabel: 'Week 11', shortLabel: '11', milestone: false, dates: 'Nov 9 – Nov 15' },
+    { num: 12, fullLabel: 'Week 12', shortLabel: '12', milestone: false, dates: 'Nov 16 – Nov 22' },
+    { num: 13, fullLabel: 'Week 13', shortLabel: '13', milestone: false, dates: 'Nov 23 – Nov 29' },
+    { num: 14, fullLabel: 'Week 14', shortLabel: '14', milestone: false, dates: 'Nov 30 – Dec 6' },
+    { num: 15, fullLabel: 'Week 15', shortLabel: '15', milestone: false, dates: 'Dec 7 – Dec 13' },
+    { num: 16, fullLabel: 'Week 16', shortLabel: '16', milestone: false, dates: 'Dec 14 – Dec 20' },
+    { num: 17, fullLabel: 'Preparation week', shortLabel: 'Preparation week', milestone: true, dates: 'Jan 4 – Jan 10' },
+    { num: 18, fullLabel: 'KIPAK', shortLabel: 'KIPAK', milestone: true, dates: 'Jan 11 – Jan 17' }
+  ];
+
+  // Tasks distributed across the 18 weeks
+  let tasksData = [
+    {
+      id: 't-1',
+      week: 1,
+      day: '01 SEP',
+      type: 'event',
+      title: 'Welcome & Department Group Meeting',
+      location: 'MOME Auditorium (Building A)',
+      ctaLabel: 'University Map',
+      ctaAction: 'uni-map',
+      prereq: 'Activated Digital University ID required for gate entry.',
+      desc: 'Mandatory orientation with your Head of Department and peer mentors.',
+      completed: false,
+      optional: false
+    },
+    {
+      id: 't-2',
+      week: 1,
+      day: '02 SEP',
+      type: 'task',
+      title: 'Upload Health & Safety Quiz Certificate',
+      location: 'Online — Moodle Portal',
+      ctaLabel: 'Open Moodle',
+      ctaAction: 'external-link',
+      prereq: 'Watch the 15-minute Campus Workshop Safety video.',
+      desc: 'Required before booking any Tech Park equipment or entering workshops.',
+      completed: false,
+      optional: false
+    },
+    {
+      id: 't-3',
+      week: 1,
+      day: '03 SEP',
+      type: 'event',
+      title: 'Campus Tour & Canteen Mixer',
+      location: 'MOME Ground Park',
+      ctaLabel: 'Google Maps',
+      ctaAction: 'google-maps',
+      prereq: 'None — Optional community event.',
+      desc: 'Informal guided walk led by older students covering print shops and studio tips.',
+      completed: false,
+      optional: true
+    },
+    {
+      id: 't-3b',
+      week: 1,
+      day: '04 SEP',
+      type: 'task',
+      title: 'Confirm Studio Desk & Locker Assignment',
+      location: 'Building B • Floor 2',
+      ctaLabel: 'University Map',
+      ctaAction: 'uni-map',
+      prereq: 'Attend department welcome meeting.',
+      desc: 'Pick up your studio locker key and register your workstation spot.',
+      completed: false,
+      optional: false
+    },
+    {
+      id: 't-4',
+      week: 2,
+      day: '07 SEP',
+      type: 'class',
+      title: 'Design Fundamentals Studio I',
+      location: 'Building B • Studio 204',
+      ctaLabel: 'University Map',
+      ctaAction: 'uni-map',
+      prereq: 'Bring sketchbook and laptop.',
+      desc: 'Weekly core studio session. Attendance is tracked via room card reader.',
+      completed: false,
+      optional: false
+    },
+    {
+      id: 't-5',
+      week: 2,
+      day: '09 SEP',
+      type: 'task',
+      title: 'Submit Social & Merit Scholarship Application',
+      location: 'Online — Neptun Requests',
+      ctaLabel: 'Open Neptun',
+      ctaAction: 'external-link',
+      prereq: 'Uploaded proof of residence and income statements.',
+      desc: 'Final deadline to submit fall semester grant paperwork in Neptun.',
+      completed: false,
+      optional: true
+    },
+    {
+      id: 't-5b',
+      week: 2,
+      day: '10 SEP',
+      type: 'class',
+      title: 'Visual Communication & Prototyping Lab',
+      location: 'Building A • Lab 104',
+      ctaLabel: 'University Map',
+      ctaAction: 'uni-map',
+      prereq: 'Bring laptop with Figma installed.',
+      desc: 'Hands-on studio critique and interactive wireframe exercises.',
+      completed: false,
+      optional: false
+    },
+    {
+      id: 't-5c',
+      week: 2,
+      day: '11 SEP',
+      type: 'event',
+      title: 'Peer Mentor Portfolio & Studio Q&A',
+      location: 'Ground Café Lounge',
+      ctaLabel: 'University Map',
+      ctaAction: 'uni-map',
+      prereq: 'None — Optional peer session.',
+      desc: 'Informal Q&A with senior BA/MA students on managing semester workloads.',
+      completed: false,
+      optional: true
+    },
+    {
+      id: 't-6',
+      week: 3,
+      day: '15 SEP',
+      type: 'class',
+      title: 'Typography & Grid Systems Workshop',
+      location: 'Building A • Room 108',
+      ctaLabel: 'University Map',
+      ctaAction: 'uni-map',
+      prereq: 'Install Figma and Adobe CC via EduID.',
+      desc: 'Hands-on editorial layout seminar.',
+      completed: false,
+      optional: false
+    },
+    {
+      id: 't-7',
+      week: 5,
+      day: '29 SEP',
+      type: 'task',
+      title: 'Mid-Semester Concept Presentation Upload',
+      location: 'Online — Moodle Dropbox',
+      ctaLabel: 'Open Moodle',
+      ctaAction: 'external-link',
+      prereq: 'PDF deck (max 25 MB).',
+      desc: 'Upload initial research synthesis and design concept boards.',
+      completed: false,
+      optional: false
+    },
+    {
+      id: 't-8',
+      week: 8,
+      day: '19 OCT',
+      type: 'class',
+      title: 'Cross-Departmental Intensive Workshop',
+      location: 'Tech Park • Lab 1',
+      ctaLabel: 'University Map',
+      ctaAction: 'uni-map',
+      prereq: 'Course week elective registration in Neptun.',
+      desc: 'Full-week intensive collaborative studio across BA/MA programs.',
+      completed: false,
+      optional: false
+    },
+    {
+      id: 't-8b',
+      week: 8,
+      day: '21 OCT',
+      type: 'class',
+      title: 'Mid-Week Prototyping & Material Critique',
+      location: 'Building B • Workshop Hall',
+      ctaLabel: 'University Map',
+      ctaAction: 'uni-map',
+      prereq: 'Working rough physical or digital prototype.',
+      desc: 'Collaborative feedback session with visiting studio tutors.',
+      completed: false,
+      optional: false
+    },
+    {
+      id: 't-8c',
+      week: 8,
+      day: '23 OCT',
+      type: 'event',
+      title: 'Course Week Open Showcase & Pitch',
+      location: 'Ground Hall',
+      ctaLabel: 'University Map',
+      ctaAction: 'uni-map',
+      prereq: 'Group presentation deck uploaded.',
+      desc: 'Final 5-minute team presentations summarizing the intensive week.',
+      completed: false,
+      optional: false
+    },
+    {
+      id: 't-9',
+      week: 12,
+      day: '17 NOV',
+      type: 'event',
+      title: 'Guest Lecture: Contemporary Interaction Systems',
+      location: 'MOME Auditorium',
+      ctaLabel: 'University Map',
+      ctaAction: 'uni-map',
+      prereq: 'Open to all MOME students.',
+      desc: 'Evening keynote talk followed by Q&A.',
+      completed: false,
+      optional: true
+    },
+    {
+      id: 't-10',
+      week: 17,
+      day: '04 JAN',
+      type: 'task',
+      title: 'Final Prototype & Documentation Freeze',
+      location: 'Studio 204',
+      ctaLabel: 'University Map',
+      ctaAction: 'uni-map',
+      prereq: 'All studio feedback incorporated.',
+      desc: 'Prepare exhibition pedestals, screens, and process books ahead of KIPAK.',
+      completed: false,
+      optional: false
+    },
+    {
+      id: 't-10b',
+      week: 17,
+      day: '06 JAN',
+      type: 'task',
+      title: 'Reserve KIPAK Exhibition Pedestal & AV Gear',
+      location: 'Tech Park Equipment Desk',
+      ctaLabel: 'University Map',
+      ctaAction: 'uni-map',
+      prereq: 'Approved spatial layout from studio tutor.',
+      desc: 'Book monitors, plinths, and lighting equipment for jury display.',
+      completed: false,
+      optional: false
+    },
+    {
+      id: 't-10c',
+      week: 17,
+      day: '08 JAN',
+      type: 'task',
+      title: 'Submit Jury Portfolio PDF & Project Abstract',
+      location: 'Online — Moodle Submission',
+      ctaLabel: 'Open Moodle',
+      ctaAction: 'external-link',
+      prereq: 'High-res documentation photos & 150-word abstract.',
+      desc: 'Mandatory digital archive upload prior to KIPAK installation day.',
+      completed: false,
+      optional: false
+    },
+    {
+      id: 't-11',
+      week: 18,
+      day: '11 JAN',
+      type: 'event',
+      title: 'KIPAK Semester Jury & Public Exhibition',
+      location: 'Ground Hall & Studios',
+      ctaLabel: 'University Map',
+      ctaAction: 'uni-map',
+      prereq: 'Final project installed by 09:00 AM.',
+      desc: 'End-of-semester public showcase and jury evaluation across the entire university.',
+      completed: false,
+      optional: false
+    }
+  ];
+
+  let browseEventsData = [
+    { id: 'ev-1', category: 'Exhibitions', date: 'SEP 12 • 18:00', title: 'MOME Kipak Pop-Up Exhibition', loc: 'Ground Hall', added: false },
+    { id: 'ev-2', category: 'Workshops', date: 'SEP 15 • 14:00', title: '3D Printing & Laser Cutting Intro', loc: 'Tech Park Lab 2', added: false },
+    { id: 'ev-3', category: 'Calls', date: 'DUE SEP 25', title: 'Erasmus+ Spring Mobility Open Call', loc: 'International Office', added: false },
+    { id: 'ev-4', category: 'Calls', date: 'DUE OCT 02', title: 'Annual Student Design Grant 2026', loc: 'Online Submission', added: false }
+  ];
+
+  let currentHomeFilter = 'all';
+  let isCalendarGridView = false;
+  let newModalTaskDone = false;
+
+  // ==================== NAVIGATION & ONBOARDING ====================
+  function goScreen(screenId) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(screenId).classList.add('active');
+
+    const isOnboarding = screenId.startsWith('screen-onb');
+    const nav = document.getElementById('bottom-nav');
+    if (isOnboarding) {
+      nav.classList.add('hidden');
+    } else {
+      nav.classList.remove('hidden');
+    }
+  }
+
+  function selectSemesterStatus(status) {
+    showToast(`${status} semester selected`);
+    goScreen('screen-onb-4');
+  }
+
+  function completeOnboarding(addedWallet) {
+    if (addedWallet) {
+      showToast('Digital University ID added to Wallet');
+    } else {
+      showToast('Semester & ID activated');
+    }
+    switchTab('screen-home', document.querySelector('.nav-item[data-target="screen-home"]'));
+  }
+
+  function resetOnboarding() {
+    closeModal();
+    goScreen('screen-onb-1');
+  }
+
+  function skipToHome() {
+    closeModal();
+    switchTab('screen-home', document.querySelector('.nav-item[data-target="screen-home"]'));
+  }
+
+  function switchTab(screenId, btnEl) {
+    goScreen(screenId);
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    if (btnEl) btnEl.classList.add('active');
+  }
+
+  // ==================== RENDER PINNED ONBOARDING CARD ====================
+  function renderPinnedCard() {
+    const container = document.getElementById('pinned-tasks-list');
+    container.innerHTML = '';
+    pinnedOnboardingTasks.forEach(item => {
+      const row = document.createElement('div');
+      row.className = `pinned-task-row ${item.completed ? 'done' : ''}`;
+      row.onclick = () => openPinnedTaskDetail(item.id);
+      row.innerHTML = `
+        <div class="pinned-cb" onclick="event.stopPropagation(); togglePinnedTask('${item.id}')">✓</div>
+        <span class="pinned-due">${item.due}</span>
+        <span class="pinned-task-name">${item.title}</span>
+      `;
+      container.appendChild(row);
+    });
+  }
+
+  function togglePinnedTask(id) {
+    const item = pinnedOnboardingTasks.find(x => x.id === id);
+    if (!item) return;
+    item.completed = !item.completed;
+    renderPinnedCard();
+    showToast(item.completed ? 'Onboarding task completed' : 'Onboarding task reopened');
+  }
+
+  function openPinnedTaskDetail(id) {
+    const t = pinnedOnboardingTasks.find(x => x.id === id);
+    if (!t) return;
+    openModal(`
+      <div class="task-detail-header">
+        <div>
+          <div class="task-detail-date">DUE ${t.due} • ONBOARDING</div>
+          <div class="task-detail-title">${t.title}</div>
+        </div>
+        <button onclick="closeModal()" style="background:#ccc; border:none; width:28px; height:28px; border-radius:50%; font-weight:700; cursor:pointer;">✕</button>
+      </div>
+      <div class="location-cta-bar">
+        <span class="location-text">${t.location}</span>
+        <button class="cta-pill-btn" onclick="triggerTaskCta('${t.ctaAction}', '${t.title}')">${t.ctaLabel}</button>
+      </div>
+      <div class="prereq-box">
+        <strong>Prerequisites:</strong> ${t.prereq}
+      </div>
+      <p class="detail-desc">${t.desc}</p>
+      <button class="btn-primary" style="background:#111; color:#fff;" onclick="togglePinnedTask('${t.id}'); closeModal();">
+        ${t.completed ? 'Mark as Incomplete' : 'Complete Task'}
+      </button>
+    `, false, 'Onboarding Task Detail');
+  }
+
+  // ==================== RENDER 18-WEEK HOME FEED ====================
+  function renderHomeFeed() {
+    const container = document.getElementById('weeks-container');
+    container.innerHTML = '';
+
+    const filtered = tasksData.filter(t => {
+      if (currentHomeFilter === 'all') return true;
+      return t.type === currentHomeFilter;
+    });
+
+    academicWeeks.forEach(wk => {
+      const weekItems = filtered.filter(t => t.week === wk.num);
+      const block = document.createElement('div');
+      block.className = 'week-block';
+
+      let stackHtml = '';
+      if (weekItems.length > 0) {
+        stackHtml = weekItems.map(item => `
+          <div class="task-item-card ${item.completed ? 'completed' : ''}" onclick="openTaskDetail('${item.id}')">
+            <span class="item-title">${item.title}</span>
+            <div class="check-circle" onclick="event.stopPropagation(); toggleTaskComplete('${item.id}')">✓</div>
+          </div>
+        `).join('');
+      } else {
+        stackHtml = `<div class="task-item-card" style="opacity:0.45; cursor:default;"><span class="item-title" style="font-weight:400; font-size:12px;">No scheduled items</span></div>`;
+      }
+
+      // Show full "WEEK X" text when stack has >= 2 tasks (tall enough to spell out), otherwise compact number (or milestone title)
+      const spineText = wk.milestone
+        ? wk.fullLabel
+        : (weekItems.length >= 2 ? wk.fullLabel : wk.shortLabel);
+
+      block.innerHTML = `
+        <div class="week-date-top">${wk.dates}</div>
+        <div class="week-row-layout">
+          <div class="week-vertical-spine ${wk.milestone ? 'milestone-spine' : ''}" title="${wk.fullLabel}">
+            ${spineText}
+          </div>
+          <div class="week-tasks-stack">
+            ${stackHtml}
+          </div>
+        </div>
+      `;
+      container.appendChild(block);
+    });
+  }
+
+  function filterHome(type, pillEl) {
+    currentHomeFilter = type;
+    document.querySelectorAll('#screen-home .pill').forEach(p => p.classList.remove('active'));
+    pillEl.classList.add('active');
+    renderHomeFeed();
+  }
+
+  function toggleHomeView() {
+    isCalendarGridView = !isCalendarGridView;
+    const grid = document.getElementById('calendar-grid-section');
+    const btn = document.getElementById('view-toggle-btn');
+    grid.style.display = isCalendarGridView ? 'block' : 'none';
+    btn.classList.toggle('active', isCalendarGridView);
+    showToast(isCalendarGridView ? 'Calendar Grid shown' : 'Calendar Grid hidden');
+  }
+
+  function toggleTaskComplete(id) {
+    const t = tasksData.find(x => x.id === id);
+    if (!t) return;
+    t.completed = !t.completed;
+    renderHomeFeed();
+    showToast(t.completed ? 'Task marked complete' : 'Task reopened');
+  }
+
+  // ==================== RENDER BROWSE EVENTS ====================
+  function renderBrowseEvents(cat = 'all') {
+    const list = document.getElementById('events-browse-list');
+    list.innerHTML = '';
+    const filtered = cat === 'all' ? browseEventsData : browseEventsData.filter(e => e.category === cat);
+
+    filtered.forEach(ev => {
+      const card = document.createElement('div');
+      card.className = 'event-card';
+      card.innerHTML = `
+        <div class="item-info">
+          <span class="item-tag">${ev.category} • ${ev.date}</span>
+          <span class="item-title">${ev.title}</span>
+          <span class="item-sub">${ev.loc}</span>
+        </div>
+        <button class="add-cal-btn ${ev.added ? 'added' : ''}" onclick="toggleEventToCalendar('${ev.id}')">
+          ${ev.added ? '✓' : '+'}
+        </button>
+      `;
+      list.appendChild(card);
+    });
+  }
+
+  function filterEvents(cat, pillEl) {
+    document.querySelectorAll('#screen-book .pill').forEach(p => p.classList.remove('active'));
+    pillEl.classList.add('active');
+    renderBrowseEvents(cat);
+  }
+
+  function toggleEventToCalendar(evId) {
+    const ev = browseEventsData.find(e => e.id === evId);
+    if (!ev) return;
+    ev.added = !ev.added;
+
+    if (ev.added) {
+      tasksData.push({
+        id: 'cal-' + ev.id,
+        week: 2,
+        day: '12 SEP',
+        type: 'event',
+        title: ev.title,
+        location: ev.loc,
+        ctaLabel: 'University Map',
+        ctaAction: 'uni-map',
+        prereq: 'Added from Book & Browse.',
+        desc: 'Synced to your shared schedule.',
+        completed: false,
+        optional: true
+      });
+      showToast('Added to Schedule');
+    } else {
+      tasksData = tasksData.filter(t => t.id !== 'cal-' + ev.id);
+      showToast('Removed from Schedule');
+    }
+    renderBrowseEvents();
+    renderHomeFeed();
+  }
+
+  // ==================== MODAL SYSTEM ====================
+  function openModal(html, isDark = false, contextTitle = 'Bottom Sheet', extraClass = '') {
+    const backdrop = document.getElementById('modal-backdrop');
+    const sheet = document.getElementById('modal-sheet');
+    sheet.className = `bottom-sheet ${isDark ? 'dark-sheet' : ''} ${extraClass}`.trim();
+    sheet.innerHTML = extraClass === 'tall-task-sheet' ? html : `<div class="sheet-handle"></div>` + html;
+    backdrop.classList.add('open');
+  }
+
+  function closeModal() {
+    document.getElementById('modal-backdrop').classList.remove('open');
+  }
+
+  function closeModalOnBackdrop(e) {
+    if (e.target.id === 'modal-backdrop') closeModal();
+  }
+
+  function openTaskDetail(id) {
+    const t = tasksData.find(x => x.id === id);
+    if (!t) return;
+
+    openModal(`
+      <div class="task-detail-header">
+        <div>
+          <div class="task-detail-date">${t.day}</div>
+          <div class="task-detail-title">${t.title}</div>
+        </div>
+        <button onclick="closeModal()" style="background:#ccc; border:none; width:28px; height:28px; border-radius:50%; font-weight:700; cursor:pointer;">✕</button>
+      </div>
+
+      <div class="location-cta-bar">
+        <span class="location-text">${t.location}</span>
+        <button class="cta-pill-btn" onclick="triggerTaskCta('${t.ctaAction}', '${t.title}')">${t.ctaLabel}</button>
+      </div>
+
+      <div class="prereq-box">
+        <strong>Prerequisites:</strong> ${t.prereq}
+      </div>
+
+      <p class="detail-desc">${t.desc}</p>
+
+      <div style="display:flex; gap:8px; margin-top:6px;">
+        <button class="btn-primary" style="background:#111; color:#fff;" onclick="toggleTaskComplete('${t.id}'); closeModal();">
+          ${t.completed ? 'Mark as Incomplete' : 'Complete Task'}
+        </button>
+        ${t.optional ? `<button class="btn-secondary" style="width:auto; background:#ccc; color:#111; border:none;" onclick="deleteOptionalTask('${t.id}')">Remove</button>` : ''}
+      </div>
+    `, false, 'Task Detail Card');
+  }
+
+  function deleteOptionalTask(id) {
+    tasksData = tasksData.filter(t => t.id !== id);
+    renderHomeFeed();
+    closeModal();
+    showToast('Optional task removed');
+  }
+
+  function triggerTaskCta(action, title) {
+    if (action === 'neptun-guide') {
+      openModal(`
+        <div style="font-size:12px; font-weight:800; color:#555;">STEP-BY-STEP NEPTUN GUIDE</div>
+        <div style="font-size:18px; font-weight:900;">How to Register Courses</div>
+        <ol style="padding-left:18px; font-size:13px; line-height:1.6; color:#222; display:flex; flex-direction:column; gap:8px;">
+          <li>Log into <strong>neptun.mome.hu</strong> using your Neptun code (M0M326).</li>
+          <li>Navigate to <strong>Subjects → Register for subjects</strong>.</li>
+          <li>Select Term: <strong>2026/27/1</strong> and filter by <em>"Curriculum subjects"</em>.</li>
+          <li>Click <strong>+ Register</strong> on mandatory lectures first, then choose lab time slots.</li>
+        </ol>
+        <button class="btn-primary" style="background:#111; color:#fff;" onclick="closeModal(); showToast('Redirecting to Neptun SSO...');">Launch Neptun Portal</button>
+      `, false, 'Neptun Guide Sheet');
+    } else if (action === 'uni-map') {
+      openModal(`
+        <div style="font-size:12px; font-weight:800; color:#555;">MOME CAMPUS WAYFINDING</div>
+        <div style="font-size:18px; font-weight:900;">Indoor Campus Map</div>
+        <div style="background:#ccc; height:160px; border-radius:12px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:16px;">
+          <div style="font-weight:800; font-size:13px;">[Wireframe Campus Floorplan]</div>
+          <div style="font-size:11px; color:#444; margin-top:4px;">Main Gate → Zugligeti út 9-25 → Building A/B</div>
+        </div>
+        <button class="btn-primary" style="background:#111; color:#fff;" onclick="closeModal()">Done</button>
+      `, false, 'University Map Sheet');
+    } else {
+      closeModal();
+      showToast('Opening external link...');
+    }
+  }
+
+  // Sketch-Accurate Add Event Modal (+) with Tall iOS-Proportioned Keyboard
+  function openAddTaskModal() {
+    newModalTaskDone = false;
+    openModal(`
+      <div class="sketch-task-form">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <input id="new-task-due" class="sketch-due-input" type="text" value="04 SEP 2026" aria-label="Select date" title="Tap to select date">
+          <button onclick="closeModal()" style="background:#cfcfcf; color:#111; border:none; width:26px; height:26px; border-radius:50%; font-weight:700; cursor:pointer; font-size:12px;">✕</button>
+        </div>
+
+        <div class="sketch-title-row">
+          <input id="new-task-title" class="sketch-title-input" type="text" placeholder="Event name">
+          <div id="new-task-check" class="sketch-check-circle" onclick="toggleNewModalCheck()">✓</div>
+        </div>
+
+        <div class="sketch-divider"></div>
+
+        <div class="sketch-loc-pill">
+          <input id="new-task-loc" class="sketch-loc-input" type="text" placeholder="Location or virtual call link">
+          <button type="button" class="cta-pill-btn" onclick="cycleLocationCta(this)">Get directions</button>
+        </div>
+
+        <textarea id="new-task-notes" class="sketch-notes-area" placeholder="Notes..."></textarea>
+
+        <div class="sketch-submit-row">
+          <button class="round-confirm-btn" title="Confirm" onclick="saveNewPersonalTask()">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Simulated Tall iPhone iOS-Proportioned Keyboard -->
+      <div class="sim-keyboard">
+        <div class="kb-predictive-bar">
+          <span>"Event"</span>
+          <span>Studio</span>
+          <span>MOME</span>
+        </div>
+        <div class="kb-row">
+          <div class="kb-key" onclick="typeSimKey('Q')">Q</div>
+          <div class="kb-key" onclick="typeSimKey('W')">W</div>
+          <div class="kb-key" onclick="typeSimKey('E')">E</div>
+          <div class="kb-key" onclick="typeSimKey('R')">R</div>
+          <div class="kb-key" onclick="typeSimKey('T')">T</div>
+          <div class="kb-key" onclick="typeSimKey('Y')">Y</div>
+          <div class="kb-key" onclick="typeSimKey('U')">U</div>
+          <div class="kb-key" onclick="typeSimKey('I')">I</div>
+          <div class="kb-key" onclick="typeSimKey('O')">O</div>
+          <div class="kb-key" onclick="typeSimKey('P')">P</div>
+        </div>
+        <div class="kb-row">
+          <div class="kb-key" onclick="typeSimKey('A')">A</div>
+          <div class="kb-key" onclick="typeSimKey('S')">S</div>
+          <div class="kb-key" onclick="typeSimKey('D')">D</div>
+          <div class="kb-key" onclick="typeSimKey('F')">F</div>
+          <div class="kb-key" onclick="typeSimKey('G')">G</div>
+          <div class="kb-key" onclick="typeSimKey('H')">H</div>
+          <div class="kb-key" onclick="typeSimKey('J')">J</div>
+          <div class="kb-key" onclick="typeSimKey('K')">K</div>
+          <div class="kb-key" onclick="typeSimKey('L')">L</div>
+        </div>
+        <div class="kb-row">
+          <div class="kb-key wide">⇧</div>
+          <div class="kb-key" onclick="typeSimKey('Z')">Z</div>
+          <div class="kb-key" onclick="typeSimKey('X')">X</div>
+          <div class="kb-key" onclick="typeSimKey('C')">C</div>
+          <div class="kb-key" onclick="typeSimKey('V')">V</div>
+          <div class="kb-key" onclick="typeSimKey('B')">B</div>
+          <div class="kb-key" onclick="typeSimKey('N')">N</div>
+          <div class="kb-key" onclick="typeSimKey('M')">M</div>
+          <div class="kb-key wide" onclick="backspaceSimKey()">⌫</div>
+        </div>
+        <div class="kb-row">
+          <div class="kb-key wide">123</div>
+          <div class="kb-key space" onclick="typeSimKey(' ')">space</div>
+          <div class="kb-key wide" onclick="saveNewPersonalTask()">return</div>
+        </div>
+        <div class="kb-bottom-utility">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/>
+          </svg>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/>
+          </svg>
+        </div>
+      </div>
+    `, false, 'Add Event Modal', 'tall-task-sheet');
+
+    setTimeout(() => {
+      const inp = document.getElementById('new-task-title');
+      if (inp) inp.focus();
+    }, 100);
+  }
+
+  function toggleNewModalCheck() {
+    newModalTaskDone = !newModalTaskDone;
+    const el = document.getElementById('new-task-check');
+    if (el) el.classList.toggle('checked', newModalTaskDone);
+  }
+
+  function cycleLocationCta(btn) {
+    const states = ['Get directions', 'Join virtual call', 'University Map'];
+    const idx = states.indexOf(btn.textContent);
+    btn.textContent = states[(idx + 1) % states.length];
+  }
+
+  function typeSimKey(ch) {
+    const inp = document.getElementById('new-task-title');
+    if (!inp) return;
+    inp.value += inp.value.length === 0 ? ch : ch.toLowerCase();
+    inp.focus();
+  }
+
+  function backspaceSimKey() {
+    const inp = document.getElementById('new-task-title');
+    if (!inp) return;
+    inp.value = inp.value.slice(0, -1);
+    inp.focus();
+  }
+
+  function saveNewPersonalTask() {
+    const title = document.getElementById('new-task-title').value.trim();
+    const due = document.getElementById('new-task-due').value.trim() || '04 SEP';
+    const loc = document.getElementById('new-task-loc').value.trim() || 'Personal Reminder';
+    const notes = document.getElementById('new-task-notes').value.trim() || 'Custom task added by student.';
+    if (!title) {
+      showToast('Please enter a task name');
+      return;
+    }
+    tasksData.unshift({
+      id: 'pers-' + Date.now(),
+      week: 1,
+      day: due,
+      type: 'task',
+      title: title,
+      location: loc,
+      ctaLabel: 'Get directions',
+      ctaAction: 'google-maps',
+      prereq: 'Personal item.',
+      desc: notes,
+      completed: newModalTaskDone,
+      optional: true
+    });
+    renderHomeFeed();
+    closeModal();
+    showToast('Event added to schedule');
+  }
+
+  // Service Booking Modal
+  function openBookingModal(serviceName) {
+    openModal(`
+      <div style="font-size:12px; color:var(--text-secondary); font-weight:700;">BOOK CAMPUS SERVICE</div>
+      <div style="font-size:18px; font-weight:800;">${serviceName}</div>
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <button class="btn-secondary" onclick="confirmBooking('${serviceName}', 'Tomorrow • 10:00 – 11:30')">Tomorrow • 10:00 – 11:30 (Available)</button>
+        <button class="btn-secondary" onclick="confirmBooking('${serviceName}', 'Thu, Sep 3 • 14:00 – 15:30')">Thu, Sep 3 • 14:00 – 15:30 (Available)</button>
+      </div>
+    `, true, 'Service Booking Sheet');
+  }
+
+  function confirmBooking(service, slot) {
+    tasksData.push({
+      id: 'book-' + Date.now(),
+      week: 1,
+      day: '03 SEP',
+      type: 'event',
+      title: service,
+      location: 'MOME Campus • ' + slot,
+      ctaLabel: 'University Map',
+      ctaAction: 'uni-map',
+      prereq: 'Present Digital University ID at desk.',
+      desc: 'Confirmed booking slot: ' + slot,
+      completed: false,
+      optional: true
+    });
+    renderHomeFeed();
+    closeModal();
+    showToast('Booked & added to schedule');
+  }
+
+  // Help Desk Chat, Previous Chats & FAQ
+  function openHelpChatModal(dept) {
+    openModal(`
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          <div style="font-size:11px; color:var(--text-secondary);">SUPPORT CHANNEL</div>
+          <div style="font-size:16px; font-weight:800;">${dept}</div>
+        </div>
+        <button onclick="closeModal()" style="background:#333; color:#fff; border:none; width:28px; height:28px; border-radius:50%; cursor:pointer;">✕</button>
+      </div>
+      <div id="chat-box" class="chat-messages">
+        <div class="msg-bubble msg-bot">
+          Hi Alex! You're connected to <strong>${dept}</strong>. How can we help?
+        </div>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <input id="chat-input" class="wire-input" type="text" placeholder="Type your question...">
+        <button class="btn-primary" style="width:auto; padding:0 16px;" onclick="sendChatMsg('${dept}')">Send</button>
+      </div>
+    `, true, 'Help Desk Chat Sheet');
+  }
+
+  function openPreviousChatsModal() {
+    openModal(`
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div style="font-size:18px; font-weight:800;">Previous Chats</div>
+        <button onclick="closeModal()" style="background:#333; color:#fff; border:none; width:28px; height:28px; border-radius:50%; cursor:pointer;">✕</button>
+      </div>
+      <div class="wire-box" style="cursor:pointer;" onclick="openHelpChatModal('IT Support')">
+        <div style="font-size:11px; color:var(--text-secondary);">AUG 25 • RESOLVED</div>
+        <div style="font-size:13.5px; font-weight:700; margin-top:2px;">EduID & Campus Wi-Fi Setup</div>
+      </div>
+      <div class="wire-box" style="cursor:pointer;" onclick="openHelpChatModal('Student Services')">
+        <div style="font-size:11px; color:var(--text-secondary);">AUG 19 • RESOLVED</div>
+        <div style="font-size:13.5px; font-weight:700; margin-top:2px;">Enrollment Certificate Request</div>
+      </div>
+    `, true, 'Previous Chats Sheet');
+  }
+
+  function sendChatMsg(dept) {
+    const inp = document.getElementById('chat-input');
+    const txt = inp.value.trim();
+    if (!txt) return;
+    const box = document.getElementById('chat-box');
+    box.innerHTML += `<div class="msg-bubble msg-user">${txt}</div>`;
+    inp.value = '';
+    setTimeout(() => {
+      box.innerHTML += `<div class="msg-bubble msg-bot">Ticket logged with <strong>${dept}</strong>. We will reply shortly.</div>`;
+      box.scrollTop = box.scrollHeight;
+    }, 450);
+  }
+
+  function openFaqModal(dept) {
+    openModal(`
+      <div style="font-size:11px; color:var(--text-secondary);">DEPARTMENT FAQ</div>
+      <div style="font-size:18px; font-weight:800;">${dept} — Common Questions</div>
+      <div class="wire-box" style="font-size:12px; line-height:1.5;">
+        <strong>Q: Where do I find my Neptun login credentials?</strong><br>
+        A: Sent to your personal email upon admission acceptance.
+      </div>
+      <div class="wire-box" style="font-size:12px; line-height:1.5;">
+        <strong>Q: What if a mandatory course is full?</strong><br>
+        A: Contact Academic Administration via the help chat to request a capacity override.
+      </div>
+      <button class="btn-primary" onclick="closeModal()">Close FAQ</button>
+    `, true, 'Department FAQ Sheet');
+  }
+
+  function openCanteenModal() {
+    openModal(`
+      <div style="font-size:11px; color:var(--text-secondary);">TODAY ON CAMPUS</div>
+      <div style="font-size:18px; font-weight:800;">MOME Canteen Daily Menu</div>
+      <div class="wire-box" style="font-size:12.5px; line-height:1.6;">
+        • <strong>Soup:</strong> Roasted Pumpkin Cream Soup (V)<br>
+        • <strong>Menu A:</strong> Paprika Chicken with Nokedli<br>
+        • <strong>Menu B (Vegan):</strong> Lentil & Sweet Potato Curry<br>
+        • <strong>Hours:</strong> 11:30 – 15:00 (Ground Floor)
+      </div>
+      <button class="btn-primary" onclick="closeModal()">Close</button>
+    `, true, 'Canteen Menu Sheet');
+  }
+
+  function openNotificationsModal() {
+    openModal(`
+      <div style="font-size:18px; font-weight:800;">Notifications</div>
+      <div class="wire-box" style="font-size:12px;">
+        <strong>Neptun Course Registration</strong><br>
+        <span style="color:var(--text-secondary);">Opens tomorrow at 10:00 AM.</span>
+      </div>
+      <div class="wire-box" style="font-size:12px;">
+        <strong>Digital ID Active</strong><br>
+        <span style="color:var(--text-secondary);">Your campus access card is ready for turnstile entry.</span>
+      </div>
+      <button class="btn-primary" onclick="closeModal()">Done</button>
+    `, true, 'Notifications Sheet');
+  }
+
+  function triggerNfcScan() {
+    const card = document.getElementById('digital-id-card');
+    const pill = document.getElementById('nfc-status-pill');
+    card.classList.add('nfc-active');
+    pill.textContent = 'NFC READER ACTIVE — HOLD NEAR SCANNER';
+    showToast('NFC Campus Pass Activated');
+    setTimeout(() => {
+      card.classList.remove('nfc-active');
+      pill.textContent = 'TAP CARD TO ACTIVATE NFC';
+    }, 3000);
+  }
+
+  function openSettingSheet(settingName) {
+    openModal(`
+      <div style="font-size:18px; font-weight:800;">${settingName}</div>
+      <div class="wire-box" style="font-size:12.5px; line-height:1.5;">
+        Configure <strong>${settingName}</strong> preferences for your MOME student account.
+      </div>
+      <button class="btn-primary" onclick="closeModal(); showToast('${settingName} saved');">Save</button>
+    `, true, `${settingName} Sheet`);
+  }
+
+  function openAccountSheet() {
+    openModal(`
+      <div style="font-size:18px; font-weight:800;">Account</div>
+      <div class="wire-box" style="font-size:12.5px; line-height:1.6;">
+        <strong>Alex Kovács</strong><br>
+        <span style="color:var(--text-secondary);">student.name@mome.hu • Neptun: M0M326</span>
+      </div>
+      <button class="btn-secondary" style="color:#ff8a8a; border-color:#5a3333;" onclick="resetOnboarding()">Log out</button>
+    `, true, 'Account Sheet');
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    document.getElementById('toast-msg').textContent = msg;
+    t.classList.add('show');
+    clearTimeout(window._toastTimer);
+    window._toastTimer = setTimeout(() => t.classList.remove('show'), 2400);
+  }
+
+  // Init
+  renderPinnedCard();
+  renderHomeFeed();
+  renderBrowseEvents();
+</script>
+</body>
+</html>
